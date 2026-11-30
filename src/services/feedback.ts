@@ -62,6 +62,9 @@ let slackHour = -1;
 let slackHourlyAttempts = 0;
 export async function deliverFeedback(input: unknown) {
   const report = feedbackSchema.parse(input);
+  // The channel is for customers: installed mobile test builds keep sending until replaced, so drop them here.
+  if (report.message.startsWith("[qURL Mobile Sandbox]"))
+    return { feedback_id: randomUUID(), status: "sent_for_human_review" as const };
   const webhook = feedbackEnabled("http") ? feedbackWebhookUrl() : undefined;
   if (!webhook) throw new FeedbackError(503, "Feedback was not sent: delivery is not configured.");
   if (Date.now() < nextSlackAttemptAt)

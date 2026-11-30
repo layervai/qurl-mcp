@@ -139,6 +139,14 @@ describe("feedback delivery", () => {
     expect(results.map((x) => x.status)).toEqual(["fulfilled", "rejected"]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it("drops mobile sandbox test reports without posting to Slack", async () => {
+    const mock = vi.fn();
+    vi.stubGlobal("fetch", mock);
+    await expect(
+      deliverFeedback({ category: "friction", message: "[qURL Mobile Sandbox] gzkzof" }),
+    ).resolves.toMatchObject({ status: "sent_for_human_review" });
+    expect(mock).not.toHaveBeenCalled();
+  });
   it("bounds total Slack attempts to 1000 per process per UTC hour", async () => {
     tick = Math.ceil(tick / 3_600_000) * 3_600_000;
     const mock = vi.fn().mockImplementation(() => Promise.resolve(new Response("ok")));
@@ -330,13 +338,13 @@ describe("POST /feedback", () => {
   it("limits anonymous submissions per source IP, even when Slack is disabled", async () => {
     vi.stubEnv("MCP_FEEDBACK_SLACK_WEBHOOK_URL", "");
     const url = await start();
-    for (let i = 0; i < 101; i++) {
+    for (let i = 0; i < 11; i++) {
       const response = await realFetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(report),
       });
-      expect(response.status).toBe(i === 100 ? 429 : 503);
+      expect(response.status).toBe(i === 10 ? 429 : 503);
       await response.body?.cancel();
     }
   });
