@@ -139,6 +139,14 @@ describe("feedback delivery", () => {
     expect(results.map((x) => x.status)).toEqual(["fulfilled", "rejected"]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it("drops mobile sandbox test reports without posting to Slack", async () => {
+    const mock = vi.fn();
+    vi.stubGlobal("fetch", mock);
+    await expect(
+      deliverFeedback({ category: "friction", message: "[qURL Mobile Sandbox] gzkzof" }),
+    ).resolves.toMatchObject({ status: "sent_for_human_review" });
+    expect(mock).not.toHaveBeenCalled();
+  });
   it("bounds total Slack attempts to 1000 per process per UTC hour", async () => {
     tick = Math.ceil(tick / 3_600_000) * 3_600_000;
     const mock = vi.fn().mockImplementation(() => Promise.resolve(new Response("ok")));
