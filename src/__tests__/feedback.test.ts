@@ -330,13 +330,13 @@ describe("POST /feedback", () => {
   it("limits anonymous submissions per source IP, even when Slack is disabled", async () => {
     vi.stubEnv("MCP_FEEDBACK_SLACK_WEBHOOK_URL", "");
     const url = await start();
-    for (let i = 0; i < 101; i++) {
+    for (let i = 0; i < 11; i++) {
       const response = await realFetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(report),
       });
-      expect(response.status).toBe(i === 100 ? 429 : 503);
+      expect(response.status).toBe(i === 10 ? 429 : 503);
       await response.body?.cancel();
     }
   });

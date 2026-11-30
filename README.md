@@ -1186,7 +1186,7 @@ The service refuses non-Slack webhook URLs and redirects. With no webhook set,
 feedback returns an unavailable error and the other MCP tools continue to work.
 
 The public `POST /feedback` route requires JSON, limits the body to 4 KiB, rejects
-unknown fields, and permits at most 100 attempts per source IP per hour per
+unknown fields, and permits at most 10 attempts per source IP per hour per
 process, shared with passthrough MCP tool submissions from the same source IP.
 Verified OAuth callers get their own 10-attempt/hour subject quota, so a vendor egress IP does
 not combine their quotas. Rotating unverified bearer credentials does not reset
