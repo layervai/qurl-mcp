@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.12.0...qurl-mcp-v0.12.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **tools:** prefer CRIDs and resolve signed links for recipient browsers ([#423](https://github.com/layervai/qurl-mcp/issues/423)) ([737635e](https://github.com/layervai/qurl-mcp/commit/737635ec00fdb8cbdb04934e0ecfb31c0316c1c9))
+
 ## [0.12.0](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.7...qurl-mcp-v0.12.0) (2026-12-15)
 
 
