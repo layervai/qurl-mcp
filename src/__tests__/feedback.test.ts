@@ -9,6 +9,7 @@ import { registerFeedbackRoute } from "../http-feedback.js";
 import {
   deliverFeedback,
   feedbackWebhookUrl,
+  feedbackSlackMessage,
   redactFeedbackMessage,
   FEEDBACK_URL,
 } from "../services/feedback.js";
@@ -87,8 +88,12 @@ describe("feedback delivery", () => {
     expect(url).toBe(webhook);
     expect(init.redirect).toBe("error");
     const body = JSON.parse(init.body);
-    expect(body.blocks[0].text.type).toBe("plain_text");
-    expect(body.blocks[0].text.text).toContain(receipt.feedback_id);
+    expect(body.blocks[1].text.type).toBe("plain_text");
+    expect(body.blocks[1].text.text).toContain("[link removed] [email removed]");
+    expect(body.blocks[2].elements[0].text).toContain(`Ref ${receipt.feedback_id}`);
+    expect(body.text).toMatch(
+      /^Bug report from AI agent \(MCP\) \(unverified\): &lt;!channel&gt; /,
+    );
     for (const secret of [
       "test-account-secret",
       "lv_live_secret",
@@ -138,6 +143,14 @@ describe("feedback delivery", () => {
     const results = await Promise.allSettled([deliverFeedback(report), deliverFeedback(report)]);
     expect(results.map((x) => x.status)).toEqual(["fulfilled", "rejected"]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it("drops mobile sandbox test reports without posting to Slack", async () => {
+    const mock = vi.fn();
+    vi.stubGlobal("fetch", mock);
+    await expect(
+      deliverFeedback({ category: "friction", message: "[qURL Mobile Sandbox] gzkzof" }),
+    ).rejects.toThrow("mobile sandbox reports are excluded");
+    expect(mock).not.toHaveBeenCalled();
   });
   it("bounds total Slack attempts to 1000 per process per UTC hour", async () => {
     tick = Math.ceil(tick / 3_600_000) * 3_600_000;
@@ -230,6 +243,59 @@ describe("feedback delivery", () => {
     ])
       expect((await submitFeedbackTool().handler(invalid)).isError).toBe(true);
     expect(mock).not.toHaveBeenCalled();
+  });
+});
+describe("feedback Slack message", () => {
+  const id = "bfe11a3f-c118-4efe-9495-09ed4a232d6e";
+  it.each([
+    ["[qURL Desktop] ", "qURL Desktop", false],
+    ["[qURL Desktop Staging] ", "qURL Desktop", true],
+    ["[qURL Mobile] ", "qURL Mobile", false],
+    ["[qURL Mobile Sandbox] ", "qURL Mobile", true],
+  ] as const)("labels %j reports and strips the prefix", (prefix, source, sandbox) => {
+    const msg = feedbackSlackMessage("bug", undefined, `${prefix}Copy link does nothing`, id);
+    expect(msg.text).toBe(`Bug report from ${source} (unverified): Copy link does nothing`);
+    expect(msg.blocks[0].text!.text).toBe(
+      `*:beetle: Bug report*  ·  ${source}${sandbox ? "  ·  Sandbox" : ""}`,
+    );
+    expect(msg.blocks[1].text).toEqual({
+      type: "plain_text",
+      emoji: false,
+      text: "Copy link does nothing",
+    });
+    expect(msg.blocks[2].elements![0].text).toBe(
+      "Unverified source · check before acting · Ref bfe11a3f-c118-4efe-9495-09ed4a232d6e",
+    );
+  });
+  it.each([
+    ["bug", "*:beetle: Bug report*", "Bug report"],
+    ["feature", "*:bulb: Feature request*", "Feature request"],
+    ["friction", "*:confused: Hard to use*", "Hard to use"],
+    ["other", "*:speech_balloon: Feedback*", "Feedback"],
+  ] as const)("labels agent %s reports as agent-written", (category, header, plain) => {
+    const msg = feedbackSlackMessage(category, "publish_crid", "[qURL Mobile]x", id);
+    expect(msg.text).toBe(`${plain} from AI agent (MCP) (unverified): [qURL Mobile]x`);
+    expect(msg.blocks[0].text!.text).toBe(`${header}  ·  AI agent (MCP)`);
+    expect(msg.blocks[1].text!.text).toBe("[qURL Mobile]x");
+    expect(msg.blocks[2].elements![0].text).toBe(
+      "Written by an AI agent, not a person · check before acting · Tool: `publish_crid` · Ref bfe11a3f-c118-4efe-9495-09ed4a232d6e",
+    );
+  });
+  it("names a missing tool, truncates the fallback, and keeps user text out of mrkdwn", () => {
+    const body = `<!channel> *bold* <https://x|y> ${"z".repeat(100)}`;
+    const msg = feedbackSlackMessage("other", undefined, `[qURL Mobile] ${body}`, id);
+    expect(msg.blocks[1].text!.text).toBe(body);
+    expect(msg.text).toBe(
+      `Feedback from qURL Mobile (unverified): &lt;!channel&gt; *bold* &lt;https://x|y&gt; ${"z".repeat(47)}…`,
+    );
+    for (const block of [msg.blocks[0].text!, msg.blocks[2].elements![0]]) {
+      expect(block.type).toBe("mrkdwn");
+      expect(block.text).not.toContain("channel");
+      expect(block.text).not.toContain("bold");
+    }
+    expect(
+      feedbackSlackMessage("other", undefined, "agent text", id).blocks[2].elements![0].text,
+    ).toContain("Tool: none ·");
   });
 });
 describe("MCP feedback journey", () => {
@@ -330,13 +396,13 @@ describe("POST /feedback", () => {
   it("limits anonymous submissions per source IP, even when Slack is disabled", async () => {
     vi.stubEnv("MCP_FEEDBACK_SLACK_WEBHOOK_URL", "");
     const url = await start();
-    for (let i = 0; i < 101; i++) {
+    for (let i = 0; i < 11; i++) {
       const response = await realFetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(report),
       });
-      expect(response.status).toBe(i === 100 ? 429 : 503);
+      expect(response.status).toBe(i === 10 ? 429 : 503);
       await response.body?.cancel();
     }
   });
