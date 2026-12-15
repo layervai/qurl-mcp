@@ -1202,6 +1202,7 @@ reports until the next UTC hour. A single source quota is smaller than the share
 budget. Busy responses and definite quota rejections can be retried later. Limits reset on restart and multiply with
 replicas.
 
+Reports with the `[qURL Mobile Sandbox]` prefix are rejected before delivery.
 A successful call returns a `feedback_id` and `sent_for_human_review` only after
 Slack acknowledges delivery. Slack is the review inbox; there is no local durable
 queue. Failures are returned to the caller. A timeout can occur after delivery,

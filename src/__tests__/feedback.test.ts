@@ -144,7 +144,7 @@ describe("feedback delivery", () => {
     vi.stubGlobal("fetch", mock);
     await expect(
       deliverFeedback({ category: "friction", message: "[qURL Mobile Sandbox] gzkzof" }),
-    ).resolves.toMatchObject({ status: "sent_for_human_review" });
+    ).rejects.toThrow("mobile sandbox reports are excluded");
     expect(mock).not.toHaveBeenCalled();
   });
   it("bounds total Slack attempts to 1000 per process per UTC hour", async () => {
