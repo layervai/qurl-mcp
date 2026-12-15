@@ -1189,7 +1189,7 @@ The service refuses non-Slack webhook URLs and redirects. With no webhook set,
 feedback returns an unavailable error and the other MCP tools continue to work.
 
 The public `POST /feedback` route requires JSON, limits the body to 4 KiB, rejects
-unknown fields, and permits at most 100 attempts per source IP per hour per
+unknown fields, and permits at most 10 attempts per source IP per hour per
 process, shared with passthrough MCP tool submissions from the same source IP.
 Verified OAuth callers get their own 10-attempt/hour subject quota, so a vendor egress IP does
 not combine their quotas. Rotating unverified bearer credentials does not reset
@@ -1205,6 +1205,7 @@ reports until the next UTC hour. A single source quota is smaller than the share
 budget. Busy responses and definite quota rejections can be retried later. Limits reset on restart and multiply with
 replicas.
 
+Reports with the `[qURL Mobile Sandbox]` prefix are rejected before delivery.
 A successful call returns a `feedback_id` and `sent_for_human_review` only after
 Slack acknowledges delivery. Slack is the review inbox; there is no local durable
 queue. Failures are returned to the caller. A timeout can occur after delivery,
