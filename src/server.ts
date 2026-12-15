@@ -1,7 +1,7 @@
 import { feedbackEnabled } from "./services/feedback.js";
 import { submitFeedbackTool } from "./tools/submit-feedback.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { z } from "zod";
+import { z } from "zod";
 import type { IQURLClient } from "./client.js";
 import { cliCallContext, type CancelSignal, type IQurlCli } from "./qurl-cli.js";
 import { localCliToolFactories } from "./tools/local-cli.js";
@@ -43,6 +43,41 @@ import { auditLinksPrompt } from "./prompts/audit-links.js";
 import { rotateAccessPrompt } from "./prompts/rotate-access.js";
 import { toolScopes } from "./auth/hosted-oauth.js";
 import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
+
+// Expose CRID first, preserving older callers and each tool's original
+// validation. File connector IDs are a separate namespace.
+function resourceInputs(
+  schema: z.ZodObject,
+  name: string,
+  handler: (input: unknown) => Promise<ToolResult>,
+) {
+  const shape = schema.shape;
+  if (!("resource_id" in shape) || "crid" in shape || name === "mint_uploaded_file_link")
+    return { schema, handler };
+  const { resource_id, ...other } = shape;
+  return {
+    schema: z.strictObject({
+      crid: z
+        .string()
+        .regex(/^(?:[a-z2-7]{47}|[a-z2-7]{60})$/)
+        .optional()
+        .describe("Preferred resource ID. Supply crid or resource_id, never both."),
+      resource_id: resource_id.optional().describe("Compatibility argument. Prefer crid."),
+      ...other,
+    }),
+    handler: async (input: unknown) => {
+      if (typeof input !== "object" || !input || !("crid" in input) || input.crid === undefined)
+        return handler(input);
+      if ("resource_id" in input && input.resource_id !== undefined)
+        return {
+          isError: true,
+          content: [{ type: "text" as const, text: "Supply crid or resource_id, never both." }],
+        };
+      const { crid, ...args } = input;
+      return handler({ ...args, resource_id: crid });
+    },
+  };
+}
 
 type ToolDefinition<S extends z.ZodObject> = {
   name: string;
@@ -171,6 +206,7 @@ export function createLocalCliServer(cli: IQurlCli, version: string): McpServer 
   }
   for (const factory of localCliToolFactories) {
     const tool = factory(cli);
+    const registered = resourceInputs(tool.inputSchema, tool.name, tool.handler);
     server.registerTool(
       tool.name,
       {
@@ -180,13 +216,13 @@ export function createLocalCliServer(cli: IQurlCli, version: string): McpServer 
         // loose object and drops unknown keys, so a call with an argument
         // these tools do not have (say public: true) would run without it
         // instead of being refused.
-        inputSchema: tool.inputSchema,
+        inputSchema: registered.schema,
         outputSchema: tool.outputSchema,
         annotations: tool.annotations,
       },
       // The request's abort signal reaches every qurl run of this call.
       (input: unknown, extra: { signal?: CancelSignal }) =>
-        cliCallContext.run({ signal: extra.signal }, () => tool.handler(input)),
+        cliCallContext.run({ signal: extra.signal }, () => registered.handler(input)),
     );
   }
   return server;
@@ -230,6 +266,7 @@ export function createServer(
       !capabilities.email && "email_delivery" in tool.inputSchema.shape
         ? tool.inputSchema.omit({ email_delivery: true })
         : tool.inputSchema;
+    const registered = resourceInputs(inputSchema, tool.name, tool.handler);
     const oauth = capabilities.oauth;
     // Preserve the output object catchall in the advertised JSON Schema.
     server.registerTool(
@@ -237,7 +274,7 @@ export function createServer(
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.name === "submit_feedback" ? inputSchema : inputSchema.shape,
+        inputSchema: tool.name === "submit_feedback" ? inputSchema : registered.schema.shape,
         outputSchema: tool.outputSchema,
         // Anthropic directory review requires this hint for all data changes, including additions.
         annotations:
@@ -270,7 +307,7 @@ export function createServer(
             },
           };
         }
-        return tool.handler(input);
+        return registered.handler(input);
       },
     );
   }

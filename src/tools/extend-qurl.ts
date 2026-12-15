@@ -99,7 +99,7 @@ async function linkToExtend(
     }
     // A read without the link list cannot be spliced; the handler rereads.
     return {
-      resourceId: resource.resource_id,
+      resourceId: resource.crid ?? resource.resource_id,
       qurlId: named,
       ...(link ? { resource } : {}),
     };
@@ -121,7 +121,11 @@ async function linkToExtend(
     (link) => link.qurl_id && !INACTIVE_LINK_STATUSES.has(link.status),
   );
   if (active.length === 1) {
-    return { resourceId: resource.resource_id, qurlId: active[0].qurl_id, resource };
+    return {
+      resourceId: resource.crid ?? resource.resource_id,
+      qurlId: active[0].qurl_id,
+      resource,
+    };
   }
   if (active.length === 0) {
     return {

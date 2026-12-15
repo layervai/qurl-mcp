@@ -40,7 +40,7 @@ Then ask: "Share the app on localhost:3000 with maya@example.com."
 
 ### For AI agents and tools
 
-- Package: `@layervai/qurl-mcp` · binaries `qurl-mcp` (stdio) and `qurl-mcp-http` (remote HTTP) · Node.js 22.12 or later
+- Package: `@layervai/qurl-mcp` · binaries `qurl-mcp` (stdio) and `qurl-mcp-http` (remote HTTP) · Node.js 22.13 or later
 - No-account mode (no `QURL_API_KEY`): the server drives the local `qurl` CLI, and
   the first publish creates this machine's identity
 - Account mode: set `QURL_API_KEY` for API tools, including links, sessions, and uploads.
@@ -184,7 +184,7 @@ account and no API key: with no `QURL_API_KEY` set, the server drives the
 installed on your machine, and the first publish creates this machine's
 identity by itself.
 
-**1. Install the qURL CLI** (macOS and Linux; Node.js 22.12 or later is
+**1. Install the qURL CLI** (macOS and Linux; Node.js 22.13 or later is
 needed for the MCP server):
 
 ```bash
@@ -288,7 +288,7 @@ and the [LayerV MCP guide](https://layerv.ai/mcp/).
 
 ## Private consumer access
 
-Node.js 22.12 or later is required by the shared qURL SDK.
+The signed link verifier requires Node.js 22.13 or later.
 
 `publish_crid` requires `app_name`, the public title recipients see, in both
 account and local modes. Account mode sends it as the resource's `name` at creation.
@@ -315,8 +315,8 @@ complete while session_cleanup is pending.
 
 This feature requires the matching service and admission readers. Keep it
 disabled until the publisher and consumer journeys pass. The package pins
-the published SDK 3.0.0 and supports clean installation with dependency
-scripts blocked. This release requires Node.js 22.12 or later; Node.js 20
+the published qURL SDK and supports clean installation with dependency
+scripts blocked. This release requires Node.js 22.13 or later; Node.js 20
 is no longer supported.
 
 ## Runtime Modes
@@ -333,7 +333,7 @@ is no longer supported.
 | Tool                      | Description                                         |
 | ------------------------- | --------------------------------------------------- |
 | `create_qurl`             | Create a new qURL (requires a public `name`)        |
-| `resolve_qurl`            | Resolve an access token into a protected target URL |
+| `resolve_qurl`            | Verify a signed link or redeem a legacy access token |
 | `list_qurls`              | List qURL resources                                 |
 | `get_qurl`                | Fetch details for a single qURL                     |
 | `delete_qurl`             | Delete a qURL                                       |
@@ -347,6 +347,17 @@ is no longer supported.
 | `list_qurl_sessions`      | List active access sessions                         |
 | `terminate_qurl_sessions` | Terminate one or all active sessions                |
 | `list_access_rules`       | List saved access rules and built-in choices        |
+
+Use `crid` from `create_qurl` or `publish_crid` for resource operations.
+Existing callers can still use `resource_id`. Supply only one identifier.
+File connector operations keep their separate upload identifier.
+
+For a signed link, pass the full `qurl_link` or its `qv2t1` fragment as
+`access_token` to `resolve_qurl`. Include `crid` when you know it independently.
+The tool checks the issuer, resource, relay and lifetime. When the result says
+`open_in_browser`, open the secret `target_url` unchanged in the recipient's
+browser. Only the browser redeems the link and checks revocation or prior use.
+Keep the link out of logs. Legacy `at_` tokens still request an IP grant.
 
 `list_access_rules` (`qurl:read`) lists the account's saved access rules,
 which are edited in qURL Desktop or the qURL CLI. Pass a rule's `id` as

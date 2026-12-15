@@ -9,7 +9,9 @@
  * `QURLAPIError` error class).
  */
 
-import { QURLClient as SDKQURLClient, QURLError } from "@layervai/qurl";
+import { deployment, resourceCrid, signedLink, type SignedLink } from "./signed-link.js";
+import { qurlSchema } from "./tools/output-schemas.js";
+import { QURLClient as SDKQURLClient, QURLError, verifyResourceIdentity } from "@layervai/qurl";
 import { MCP_CLIENT_PRODUCT } from "./client-product.js";
 import { markRequestCredentialValidated } from "./auth/request-context.js";
 import type {
@@ -83,6 +85,7 @@ export interface QURL {
 }
 
 export interface CreateQURLData {
+  crid?: string;
   qurl_id: string;
   resource_id: string;
   qurl_link: string;
@@ -162,6 +165,7 @@ export interface UpdateResourceInput {
 }
 
 export interface ResolveInput {
+  crid?: string;
   access_token: string;
 }
 
@@ -358,7 +362,7 @@ export interface IQURLClient {
   deleteQURL(id: string): Promise<void>;
   updateQURL(id: string, input: UpdateQURLInput): Promise<{ data: QURL }>;
   updateResource(id: string, input: UpdateResourceInput): Promise<{ data: QURL }>;
-  resolveQURL(input: ResolveInput): Promise<{ data: ResolveOutput }>;
+  resolveQURL(input: ResolveInput): Promise<{ data: ResolveOutput | SignedLink }>;
   getQuota(): Promise<{ data: QuotaOutput }>;
   mintLink(id: string, input?: MintLinkInput): Promise<{ data: MintLinkOutput }>;
   /** Mint a temporary qURL link for a resource identified by CRID. */
@@ -612,7 +616,27 @@ export class QURLClient implements IQURLClient {
   }
 
   async getQURL(id: string): Promise<{ data: QURL }> {
-    return this.call(async (sdk) => ({ data: mapResource(await sdk.get(id)) }));
+    return this.call(async (sdk) => {
+      // Public keys returned by older tools identify the same resource. The
+      // SDK now requires a CRID, even for keys returned by create().
+      const env = deployment(this.baseURL);
+      const crid =
+        env && /^[A-Za-z0-9_-]{107,214}$/.test(id) && id.length % 4 !== 1
+          ? resourceCrid(id, env.version)
+          : id;
+      if (!/^(?:[a-z2-7]{47}|[a-z2-7]{60})$/.test(crid))
+        return { data: mapResource(await sdk.get(id)) };
+      const { resource, qurls } = await sdk.getResource(crid);
+      await verifyResourceIdentity(resource, "get_qurl", crid);
+      if (!resource || (id !== crid && resource.resource_id !== id))
+        throw new QURLAPIError(
+          502,
+          "resource_mismatch",
+          "Could not confirm the requested resource.",
+        );
+      // Exclude enrollment and publisher details from management responses.
+      return { data: qurlSchema.strip().parse({ ...resource, qurls }) };
+    });
   }
 
   async listQURLs(input?: ListQURLsInput): Promise<ListQURLsOutput> {
@@ -641,8 +665,24 @@ export class QURLClient implements IQURLClient {
     return this.call(async (sdk) => ({ data: mapResource(await sdk.updateResource(id, input)) }));
   }
 
-  async resolveQURL(input: ResolveInput): Promise<{ data: ResolveOutput }> {
-    return this.call(async (sdk) => ({ data: (await sdk.resolve(input)) as ResolveOutput }));
+  async resolveQURL(input: ResolveInput): Promise<{ data: ResolveOutput | SignedLink }> {
+    const token = input.access_token;
+    if (token.startsWith("at_") && !input.crid && /^[a-z0-9_-]+$/.test(token))
+      return this.call(async (sdk) => ({ data: (await sdk.resolve(input)) as ResolveOutput }));
+    // Never forward a link credential to the legacy token endpoint. Only
+    // authenticate the caller with the API. OAuth scopes are checked at dispatch.
+    const identity = await this.call((sdk) => sdk.getIdentity());
+    if (identity.auth_type !== "api_key" || !identity.api_key?.scopes?.includes("qurl:resolve"))
+      throw new QURLAPIError(403, "insufficient_scope", "Signed links require qurl:resolve.");
+    try {
+      return { data: await signedLink(token, this.baseURL, input.crid) };
+    } catch {
+      throw new QURLAPIError(
+        400,
+        "invalid_link",
+        "Invalid, expired, or mismatched qURL. Check the full link and CRID.",
+      );
+    }
   }
 
   async getQuota(): Promise<{ data: QuotaOutput }> {

@@ -1,3 +1,4 @@
+import type { SignedLink } from "../signed-link.js";
 import { describe, it, expect, expectTypeOf } from "vitest";
 import type { z } from "zod";
 import type { EmailDeliveryResult } from "../email-types.js";
@@ -84,10 +85,10 @@ describe("output schema <-> client type alignment", () => {
     >().toEqualTypeOf<ListQURLsOutput>();
   });
 
-  it("resolveQurlOutputSchema matches ResolveOutput", () => {
-    expectTypeOf<
-      KnownFields<z.infer<typeof resolveQurlOutputSchema>>
-    >().toEqualTypeOf<ResolveOutput>();
+  it("resolveQurlOutputSchema covers legacy grants and signed browser links", () => {
+    expectTypeOf<KnownFields<z.infer<typeof resolveQurlOutputSchema>>>().toEqualTypeOf<
+      KnownFields<Partial<ResolveOutput & SignedLink> & { target_url: string }>
+    >();
   });
 
   it("mintLinkOutputSchema matches MintLinkOutput", () => {
