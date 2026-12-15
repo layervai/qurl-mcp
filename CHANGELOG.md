@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.7...qurl-mcp-v0.12.0) (2026-12-15)
+
+
+### Features
+
+* **tools:** label unverified feedback and preserve Slack receipt IDs ([#416](https://github.com/layervai/qurl-mcp/issues/416)) ([2491d4d](https://github.com/layervai/qurl-mcp/commit/2491d4dacb112d28e749c95407f0207d21ab5697))
+* **tools:** let agents list and share with saved access rules ([#381](https://github.com/layervai/qurl-mcp/issues/381)) ([89d5b1a](https://github.com/layervai/qurl-mcp/commit/89d5b1a0e410c26a1f3d93e2fc42b615d5c72895))
+
+
+### Bug Fixes
+
+* **http:** limit anonymous feedback and reject mobile test reports ([#417](https://github.com/layervai/qurl-mcp/issues/417)) ([ddb62bb](https://github.com/layervai/qurl-mcp/commit/ddb62bb8e1e90038977da3e7a694a6a5128b5f2c))
+
 ## [0.11.7](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.6...qurl-mcp-v0.11.7) (2026-11-19)
 
 
