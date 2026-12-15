@@ -8,10 +8,15 @@ import {
 import { resolveQurlOutputSchema } from "./output-schemas.js";
 
 export const resolveQurlSchema = z.object({
+  crid: z
+    .string()
+    .regex(/^(?:[a-z2-7]{47}|[a-z2-7]{60})$/)
+    .optional()
+    .describe("Expected CRID from an independent source for a signed link."),
   access_token: z
     .string()
     .min(1)
-    .describe("The access token from a qURL link (e.g., at_k8xqp9h2sj9lx7r4a)"),
+    .describe("Full signed qURL, qv2t1 fragment, or legacy at_ token. Treat as a secret."),
 });
 
 export function resolveQurlTool(
@@ -22,11 +27,8 @@ export function resolveQurlTool(
     name: "resolve_qurl",
     title: "Resolve qURL Access Token",
     description:
-      "Redeem a qURL access token (the `at_` prefix you pulled out of a `qurl_link`) to reveal the underlying URL and obtain a time-bound, IP-bound network access grant. " +
-      "Use this when an agent has been handed an access token and needs to fetch the protected resource — after a successful resolve, requests from `access_grant.src_ip` are permitted to the `target_url` for `access_grant.expires_in` seconds. " +
-      "Use `get_qurl` instead when you have a resource identifier (public key, CRID, or legacy `r_` ID) or qURL display ID (`q_`) and want admin-side details rather than end-user redemption. " +
-      "**Side-effects:** consumes one use on `one_time_use` tokens, decrements `max_sessions`, and may trip access policies (IP/geo/UA/AI-agent denylists). " +
-      "**`idempotentHint: false`** because one-time-use tokens consume on each call; for non-one-time tokens within an active grant window, repeats are effectively no-ops, but the conservative annotation reflects worst-case behavior.",
+      "Resolve a signed qURL to its verified CRID and a private browser link. For open_in_browser, open target_url unchanged in the recipient browser. Keep the fragment secret. Only opening the link checks revocation and consumes a use. " +
+      "A legacy at_ token instead requests an IP-bound network access grant immediately and may consume a use. Never retry automatically. Use get_qurl with crid for management details.",
     inputSchema: resolveQurlSchema,
     outputSchema: resolveQurlOutputSchema,
     annotations: {

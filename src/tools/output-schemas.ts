@@ -152,6 +152,7 @@ export const qurlSchema = z.looseObject({
 
 /** Ephemeral create-time payload — note `qurl_link` is one-shot. */
 export const createQurlOutputSchema = z.looseObject({
+  crid: z.string().optional().describe("Preferred ID for resource tools."),
   qurl_id: z.string().describe("Display-friendly qURL ID (q_ prefix)"),
   resource_id: z.string().describe("Stable resource identifier (public key or legacy r_ ID)"),
   qurl_link: z
@@ -201,22 +202,34 @@ export const listQurlsOutputSchema = z.looseObject({
   }),
 });
 
-/** Resolve response: target_url + the access_grant that grants network access. */
-export const resolveQurlOutputSchema = z.looseObject({
-  target_url: z.string().describe("Underlying URL revealed by the resolve"),
-  resource_id: z.string(),
-  access_grant: z
-    .looseObject({
-      expires_in: z
-        .number()
-        .describe(
-          "Seconds the network grant permits access from `src_ip` before re-resolution is required",
-        ),
-      granted_at: z.string(),
-      src_ip: z.string().describe("Caller IP that the access grant is bound to"),
-    })
-    .describe("Time-bound, IP-bound network access grant"),
-});
+/** A signed browser handoff or a legacy IP grant. */
+export const resolveQurlOutputSchema = z
+  .looseObject({
+    target_url: z
+      .string()
+      .describe("For signed links, open this secret URL in the recipient browser."),
+    crid: z.string().optional(),
+    redemption: z.literal("open_in_browser").optional(),
+    expires_at: z.string().optional(),
+    resource_id: z.string().optional(),
+    access_grant: z
+      .looseObject({
+        expires_in: z
+          .number()
+          .describe(
+            "Seconds the network grant permits access from `src_ip` before re-resolution is required",
+          ),
+        granted_at: z.string(),
+        src_ip: z.string().describe("Caller IP that the access grant is bound to"),
+      })
+      .optional()
+      .describe("Legacy time-bound, IP-bound network access grant"),
+  })
+  .refine((d) =>
+    d.redemption
+      ? !!d.crid && !!d.expires_at && !d.access_grant
+      : !!d.resource_id && !!d.access_grant,
+  );
 
 /** Mint response: a fresh `qurl_link` for an existing resource. One-shot, like create_qurl. */
 export const mintLinkOutputSchema = z.looseObject({

@@ -32,6 +32,29 @@ describe("createServer", () => {
   }
 
   describe("tools", () => {
+    it("routes CRID calls and rejects ambiguous writes before dispatch", async () => {
+      const { client, mockClient } = await connectServer();
+      const crid = "a".repeat(60);
+      vi.mocked(mockClient.getQURL).mockResolvedValue({
+        data: {
+          crid,
+          resource_id: "r_abc123def45",
+          created_at: "now",
+          expires_at: "later",
+          status: "active",
+        },
+      });
+      const result = await client.callTool({ name: "get_qurl", arguments: { crid } });
+      expect(result.isError).not.toBe(true);
+      expect(mockClient.getQURL).toHaveBeenCalledWith(crid);
+      for (const args of [{}, { crid, resource_id: "r_abc123def45" }, { crid: "not-a-crid" }]) {
+        expect((await client.callTool({ name: "delete_qurl", arguments: args })).isError).toBe(
+          true,
+        );
+      }
+      expect(mockClient.deleteQURL).not.toHaveBeenCalled();
+    });
+
     it("hides stored-upload minting when connector capabilities are disabled", async () => {
       const { client } = await connectServer(false);
       const { tools } = await client.listTools();

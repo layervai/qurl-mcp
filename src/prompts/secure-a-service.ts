@@ -109,7 +109,7 @@ export function secureAServicePrompt() {
       const descriptionFollowUp = args.description
         ? [
             "",
-            `Then call update_qurl with the returned resource_id and description: "${args.description}".`,
+            `Then call update_qurl with the returned crid and description: "${args.description}".`,
           ]
         : [];
 
