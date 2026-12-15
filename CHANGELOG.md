@@ -1,5 +1,84 @@
 # Changelog
 
+## [0.11.7](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.6...qurl-mcp-v0.11.7) (2026-11-19)
+
+
+### Bug Fixes
+
+* **client:** identify MCP requests in usage metrics ([#414](https://github.com/layervai/qurl-mcp/issues/414)) ([90c5e4d](https://github.com/layervai/qurl-mcp/commit/90c5e4d95ded06b54c0d810fd7efc04fbc23a82c))
+
+## [0.11.6](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.5...qurl-mcp-v0.11.6) (2026-11-18)
+
+
+### Bug Fixes
+
+* keep npm discovery copy complete within its display limit ([#411](https://github.com/layervai/qurl-mcp/issues/411)) ([e1231d2](https://github.com/layervai/qurl-mcp/commit/e1231d255caa38b816849af61012dd8c937d68a8))
+
+## [0.11.5](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.4...qurl-mcp-v0.11.5) (2026-11-18)
+
+
+### Bug Fixes
+
+* lead npm discovery with the local sharing task ([#409](https://github.com/layervai/qurl-mcp/issues/409)) ([03d0c14](https://github.com/layervai/qurl-mcp/commit/03d0c142dedafca95d842692af64f3176a4f2e9c))
+
+## [0.11.4](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.3...qurl-mcp-v0.11.4) (2026-11-17)
+
+
+### Bug Fixes
+
+* keep the qURL MCP description within npm's display limit ([#406](https://github.com/layervai/qurl-mcp/issues/406)) ([6920411](https://github.com/layervai/qurl-mcp/commit/692041175f0344c01f54488b758042e268ed7d9c))
+
+## [0.11.3](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.2...qurl-mcp-v0.11.3) (2026-11-17)
+
+
+### Bug Fixes
+
+* explain qURL's default invisibility in the MCP listing ([#404](https://github.com/layervai/qurl-mcp/issues/404)) ([a3778c1](https://github.com/layervai/qurl-mcp/commit/a3778c177d46f00f6ba112a16767485b7e2a08a7))
+
+## [0.11.2](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.1...qurl-mcp-v0.11.2) (2026-11-17)
+
+
+### Bug Fixes
+
+* link MCP Registry visitors to qURL setup ([76babcb](https://github.com/layervai/qurl-mcp/commit/76babcbefe94ba47e40415b794c981180c77ed6a))
+
+## [0.11.1](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.11.0...qurl-mcp-v0.11.1) (2026-11-16)
+
+
+### Bug Fixes
+
+* document locked dependencies for MCP source installs ([#394](https://github.com/layervai/qurl-mcp/issues/394)) ([42cb181](https://github.com/layervai/qurl-mcp/commit/42cb181c975b33b68008b5059f52ffd1be84f7b0))
+
+## [0.11.0](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.10.0...qurl-mcp-v0.11.0) (2026-11-13)
+
+
+### Features
+
+* add session-aware qURL MCP connector ([#336](https://github.com/layervai/qurl-mcp/issues/336)) ([5fa4f9b](https://github.com/layervai/qurl-mcp/commit/5fa4f9b2dc68b32ed5893d1688eb97a58dd33c63))
+
+
+### Bug Fixes
+
+* document actual resource list defaults ([#359](https://github.com/layervai/qurl-mcp/issues/359)) ([b193a09](https://github.com/layervai/qurl-mcp/commit/b193a0976a99e5e400c51e04a74456bcb77d2db4))
+
+## [0.10.0](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.9.0...qurl-mcp-v0.10.0) (2026-11-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **tools:** create_qurl, batch_create_qurls and upload_text_qurl calls without a name fail validation. Local publish_crid needs a qURL CLI that supports `publish --name`.
+
+### Features
+
+* **http:** add per-user OAuth beside hosted API keys ([#384](https://github.com/layervai/qurl-mcp/issues/384)) ([ba05373](https://github.com/layervai/qurl-mcp/commit/ba05373a4aefd86a8539d0cae44304cac8273f75))
+* **http:** serve Google Connected Apps domain challenge ([#383](https://github.com/layervai/qurl-mcp/issues/383)) ([e81461d](https://github.com/layervai/qurl-mcp/commit/e81461df375e02624ae19a065447472ce0f5d93f))
+* **tools:** require a public resource name on creates ([#380](https://github.com/layervai/qurl-mcp/issues/380)) ([b7592aa](https://github.com/layervai/qurl-mcp/commit/b7592aa4f97f1d9c5f2fa26cdbd8708f82adc461))
+
+
+### Bug Fixes
+
+* **tools:** show tool purposes first in compact catalogs ([#370](https://github.com/layervai/qurl-mcp/issues/370)) ([e3d6d6b](https://github.com/layervai/qurl-mcp/commit/e3d6d6b33a4360603b5338c4e60530e98d6e8e32))
+
 ## [0.9.0](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.8.3...qurl-mcp-v0.9.0) (2026-10-31)
 
 

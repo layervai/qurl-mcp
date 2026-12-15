@@ -10,6 +10,7 @@
  */
 
 import { QURLClient as SDKQURLClient, QURLError } from "@layervai/qurl";
+import { MCP_CLIENT_PRODUCT } from "./client-product.js";
 import { markRequestCredentialValidated } from "./auth/request-context.js";
 import type {
   ConsumerAccessPolicy,
@@ -114,6 +115,8 @@ export interface CreateQURLInput {
   /** Resource type for integrations that are allowed to mint non-url qURLs. Defaults to "url". */
   type?: string;
   target_url: string;
+  /** Public resource name recipients see; required when the call creates a resource. */
+  name: string;
   label?: string;
   expires_in?: string;
   one_time_use?: boolean;
@@ -512,7 +515,11 @@ export class QURLClient implements IQURLClient {
       throw new QURLAPIError(0, "missing_api_key", MISSING_API_KEY_MESSAGE);
     }
     if (!this._sdk) {
-      this._sdk = new SDKQURLClient({ apiKey: this.apiKey, baseUrl: this.baseURL });
+      this._sdk = new SDKQURLClient({
+        apiKey: this.apiKey,
+        baseUrl: this.baseURL,
+        userAgent: MCP_CLIENT_PRODUCT,
+      });
     }
     return this._sdk;
   }
@@ -668,6 +675,7 @@ export class QURLClient implements IQURLClient {
           method: "POST",
           headers: {
             Authorization: `Bearer ${this.apiKey}`,
+            "User-Agent": MCP_CLIENT_PRODUCT,
             Accept: "application/json",
             "Content-Type": "application/json",
           },

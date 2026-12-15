@@ -46,6 +46,10 @@ const rules: AccessRules = {
 const [domainRule, publicRule, paidRule, reviewRule] = rules.items;
 const extraRules = [
   { id: "future-rule", name: "Future", mode: "future_mode" },
+  { id: "mixed-public", name: "Mixed", mode: "public", email_domain: "example.com" },
+  { id: "mixed-private", name: "Mixed", mode: "review", link_limits: { expires_in: "1h" } },
+  { id: "missing-contract", name: "Missing", mode: "contract" },
+  { id: "passkey", name: "Passkey", mode: "review", require_passkey: true },
   {
     id: "paid-public",
     name: "Paid link",
@@ -90,11 +94,13 @@ describe("create_qurl with rule_id", () => {
       createQURL: vi.fn().mockResolvedValue({ data: sampleCreateQURLData() }),
     });
     const result = await createQurlTool(client, { mode: "stdio" }).handler({
+      name: "Demo",
       target_url: "https://example.com",
       rule_id: publicRule.id,
     });
     expect(result.isError).not.toBe(true);
     expect(client.createQURL).toHaveBeenCalledWith({
+      name: "Demo",
       target_url: "https://example.com",
       expires_in: "1h",
       one_time_use: false,
@@ -134,16 +140,22 @@ describe("create_qurl with rule_id", () => {
       createQURL: vi.fn().mockResolvedValue({ data: sampleCreateQURLData() }),
     });
     await createQurlTool(client, { mode: "stdio" }).handler({
+      name: "Demo",
       target_url: "https://example.com",
       ...input,
     });
-    expect(client.createQURL).toHaveBeenCalledWith({ target_url: "https://example.com", ...sent });
+    expect(client.createQURL).toHaveBeenCalledWith({
+      name: "Demo",
+      target_url: "https://example.com",
+      ...sent,
+    });
   });
 
   it("propagates a refused rules read without creating", async () => {
     const client = makeMockClient({ getAccessRules: vi.fn().mockRejectedValue(new Error("403")) });
     await expect(
       createQurlTool(client, { mode: "stdio" }).handler({
+        name: "Demo",
         target_url: "https://example.com",
         rule_id: publicRule.id,
       }),
@@ -159,6 +171,7 @@ describe("create_qurl with rule_id", () => {
     [{ rule_id: "paid-public" }, "takes payment"],
     [{ rule_id: "broken-public" }, "cannot apply"],
     [{ rule_id: "extra-public" }, "cannot apply"],
+    [{ rule_id: "mixed-public" }, "cannot apply"],
   ])("refuses %j before creating", async (input, message) => {
     const client = rulesClient({
       getAccessRules: vi.fn().mockResolvedValue({
@@ -171,6 +184,7 @@ describe("create_qurl with rule_id", () => {
       }),
     });
     const result = await createQurlTool(client, { mode: "stdio" }).handler({
+      name: "Demo",
       target_url: "https://example.com",
       ...input,
     });
@@ -208,11 +222,13 @@ describe("publish_crid with rule_id", () => {
       protectUrl: vi.fn().mockResolvedValue(receipt(policy)),
     });
     const result = await publishCridTool(client).handler({
+      app_name: "Demo",
       target_url: "https://example.com",
       rule_id: rule.id,
     });
     expect(result.isError).not.toBe(true);
     expect(client.protectUrl).toHaveBeenCalledWith("https://example.com", {
+      name: "Demo",
       consumerAccess: policy,
     });
     expect(result.structuredContent).toMatchObject({ consumer_access: policy });
@@ -224,6 +240,9 @@ describe("publish_crid with rule_id", () => {
     [{ rule_id: "future-rule" }, "cannot publish"],
     [{ rule_id: "broken-private" }, "cannot apply"],
     [{ rule_id: "extra-private" }, "cannot apply"],
+    [{ rule_id: "mixed-private" }, "cannot apply"],
+    [{ rule_id: "missing-contract" }, "cannot apply"],
+    [{ rule_id: "passkey" }, "cannot apply"],
     [{}, "exactly one"],
     [{ rule_id: reviewRule.id, policy: { mode: "review", version: 1 } }, "exactly one"],
   ])("refuses %j before publishing", async (input, message) => {
@@ -238,6 +257,7 @@ describe("publish_crid with rule_id", () => {
       }),
     });
     const result = await publishCridTool(client).handler({
+      app_name: "Demo",
       target_url: "https://example.com",
       ...input,
     } as never);
@@ -249,7 +269,7 @@ describe("publish_crid with rule_id", () => {
 
 it("does not offer rule_id on batch items", () => {
   const parsed = batchCreateSchema.safeParse({
-    items: [{ target_url: "https://example.com", rule_id: publicRule.id }],
+    items: [{ name: "Demo", target_url: "https://example.com", rule_id: publicRule.id }],
   });
   expect(parsed.success && "rule_id" in parsed.data.items[0]).toBe(false);
 });

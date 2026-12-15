@@ -50,7 +50,19 @@ const rule = z.object(ruleFields).strip();
 // restriction, and dropping it would share more openly than the rule says.
 const appliedRule = z
   .object({ ...ruleFields, link_limits: linkLimits.strict().optional() })
-  .strict();
+  .strict()
+  .refine(
+    (r) =>
+      (r.link_limits === undefined || r.mode === "public") &&
+      (r.mode === "contract"
+        ? !!r.contract_id?.trim() && r.contract_id.length <= 128
+        : r.contract_id === undefined) &&
+      (r.mode === "email_domain"
+        ? !!r.email_domain?.trim() && r.allowed_emails?.length !== 0
+        : r.email_domain === undefined && r.allowed_emails === undefined) &&
+      (r.approval_expires_in === undefined ||
+        ((r.mode === "keys" || r.mode === "review") && !!r.approval_expires_in.trim())),
+  );
 const listOutput = z.object({ items: z.array(rule), built_ins: z.array(rule) });
 
 export function listAccessRulesTool(

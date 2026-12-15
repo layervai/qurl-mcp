@@ -56,6 +56,7 @@ vi.mock("@layervai/qurl", async (importOriginal) => {
 
 import { QURLClient, QURLAPIError, MISSING_API_KEY_MESSAGE } from "../client.js";
 import { createQurlClientFromBearerToken } from "../auth/static-bearer.js";
+import { MCP_CLIENT_PRODUCT } from "../client-product.js";
 import { runWithRequestAuthContext } from "../auth/request-context.js";
 import {
   AuthenticationError,
@@ -109,6 +110,7 @@ describe("QURLClient adapter", () => {
       expect(SDKClientMock).toHaveBeenCalledWith({
         apiKey: "lv_live_key",
         baseUrl: "https://api.test.layerv.ai",
+        userAgent: MCP_CLIENT_PRODUCT,
       });
     });
 
@@ -127,10 +129,12 @@ describe("QURLClient adapter", () => {
       expect(SDKClientMock).toHaveBeenNthCalledWith(1, {
         apiKey: "lv_live_caller_a",
         baseUrl: "https://api.test.layerv.ai",
+        userAgent: MCP_CLIENT_PRODUCT,
       });
       expect(SDKClientMock).toHaveBeenNthCalledWith(2, {
         apiKey: "lv_live_caller_b",
         baseUrl: "https://api.test.layerv.ai",
+        userAgent: MCP_CLIENT_PRODUCT,
       });
     });
 
@@ -172,7 +176,10 @@ describe("QURLClient adapter", () => {
         expect.objectContaining({
           method: "POST",
           body: "{}",
-          headers: expect.objectContaining({ Authorization: "Bearer lv_live_key" }),
+          headers: expect.objectContaining({
+            Authorization: "Bearer lv_live_key",
+            "User-Agent": MCP_CLIENT_PRODUCT,
+          }),
         }),
       );
       expect(out.data.qurl).toBe("https://qurl.link/#at_share");
@@ -261,9 +268,15 @@ describe("QURLClient adapter", () => {
         qurl_link: "https://qurl.link/#at_x",
         qurl_site: "https://r_x.qurl.site",
       });
-      const out = await newClient().createQURL({ target_url: "https://example.com" });
+      const out = await newClient().createQURL({
+        target_url: "https://example.com",
+        name: "Test share",
+      });
 
-      expect(sdk.create).toHaveBeenCalledWith({ target_url: "https://example.com" });
+      expect(sdk.create).toHaveBeenCalledWith({
+        target_url: "https://example.com",
+        name: "Test share",
+      });
       expect(out.data.qurl_id).toBe("q_x");
       expect(out.data.resource_id).toBe("r_x");
     });
@@ -303,7 +316,9 @@ describe("QURLClient adapter", () => {
         results: [{ index: 0, success: true, resource_id: "r_x", qurl_link: "L", qurl_site: "S" }],
         request_id: "req_1",
       });
-      const out = await newClient().batchCreate({ items: [{ target_url: "https://example.com" }] });
+      const out = await newClient().batchCreate({
+        items: [{ target_url: "https://example.com", name: "Test share" }],
+      });
 
       expect(out.data.succeeded).toBe(1);
       expect(out.data.failed).toBe(0);
@@ -329,7 +344,10 @@ describe("QURLClient adapter", () => {
         { markCredentialValidated: () => (credentialValidated = true) },
         () =>
           newClient().batchCreate({
-            items: [{ target_url: "ftp://a" }, { target_url: "ftp://b" }],
+            items: [
+              { target_url: "ftp://a", name: "Test share" },
+              { target_url: "ftp://b", name: "Test share" },
+            ],
           }),
       );
 
@@ -467,7 +485,7 @@ describe("QURLClient adapter", () => {
         }),
       );
       const err = (await newClient()
-        .createQURL({ target_url: "https://example.com" })
+        .createQURL({ target_url: "https://example.com", name: "Test share" })
         .catch((e: unknown) => e)) as QURLAPIError;
 
       expect(err).toBeInstanceOf(QURLAPIError);

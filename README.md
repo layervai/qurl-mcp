@@ -1,24 +1,61 @@
-# qURL MCP server for temporary access links
+# qURL MCP — share apps that stay invisible by default
 
 [![npm version](https://img.shields.io/npm/v/@layervai/qurl-mcp.svg)](https://www.npmjs.com/package/@layervai/qurl-mcp)
 
-Give an AI agent tools to share localhost web apps, private APIs, and selected
-files through expiring [qURL™ by LayerV](https://layerv.ai/qurl/) access links.
-This repository implements the Model Context Protocol server for that workflow.
-The `@layervai/qurl-mcp` package runs as a local stdio server backed by the
-qURL CLI or API, or as an authenticated remote HTTP server backed by the API.
+**Default invisibility. Zero public app-port exposure.**
+qURL lets your AI agent share your app without exposing a public app port.
+AI scanners have no app port to find or probe.
 
-Start with the [no-account local quickstart](#quick-start-no-account-needed)
-or [account-backed client configuration](#mcp-client-example), then choose
-the tools for your task. In local mode, `publish_crid` runs the installed
-CLI to publish an app that is already running; `share_by_crid` issues its
-access link. Creating a link alone does not publish an app or restrict an
-existing public URL. Uploads require the account-backed tool set and use a separate connector lifecycle;
-see [upload tools](#upload-tools) for their supported options and limits.
+Ask your agent: **“Share the checkout flow on localhost:3000 with maya@example.com.”**
+Your agent publishes the app privately through qURL and sends Maya an invitation.
+Maya follows the emailed invitation to get access. Your app stays on your machine.
+Works in Claude Code, Claude Desktop, Cursor, and Codex, with no account needed to start.
 
-[Local app sharing](#let-an-ai-agent-share-a-localhost-preview) ·
-[File sharing](#let-an-ai-agent-share-a-pdf-or-image) ·
-[Sharing questions](#mcp-sharing-questions) · [Private links](https://qurl.link/)
+qURL does not close other public routes you have already opened to the app.
+
+## What you can do in two minutes
+
+The local app and invitation flow below uses no-account mode with the local qURL CLI.
+Uploads use account mode; see [upload tools](#upload-tools).
+
+| You want to… | Tool |
+| --- | --- |
+| Publish a local app privately | `publish_crid` with `target_url`, `app_name`, and `policy: { "mode": "invite_only" }` |
+| Invite someone by email | `manage_crid_access` with `action: "invite"` and `email` |
+| See who has access, or remove someone | `manage_crid_access` with `action: "list_grants"` or `"revoke_grant"` |
+| Stop, start, or restart local app sharing | `set_crid_sharing` with `action: "stop"`, `"start"`, or `"restart"` |
+| Share a PDF or image (account key + connector; see [upload tools](#upload-tools)) | `upload_file_qurl` or `upload_file_data_qurl` |
+
+For pending invitations, use `list_invitations` or `revoke_invitation` with
+`manage_crid_access`. Both revoke actions need `id` and `expected_version` from a listing.
+
+Quickest start: [install the qURL CLI](#quick-start-no-account-needed), then add the server.
+In Claude Code:
+
+```bash
+claude mcp add qurl -- npx -y @layervai/qurl-mcp
+```
+
+Then ask: "Share the app on localhost:3000 with maya@example.com."
+
+### For AI agents and tools
+
+- Package: `@layervai/qurl-mcp` · binaries `qurl-mcp` (stdio) and `qurl-mcp-http` (remote HTTP) · Node.js 22.12 or later
+- No-account mode (no `QURL_API_KEY`): the server drives the local `qurl` CLI, and
+  the first publish creates this machine's identity
+- Account mode: set `QURL_API_KEY` for API tools, including links, sessions, and uploads.
+  For local app publishing and sharing controls, use no-account mode.
+  See [account-backed client configuration](#mcp-client-example).
+- Local CLI flow: `publish_crid` with `policy: { "mode": "invite_only" }` returns `consumer_access` and `resource_url` →
+  `manage_crid_access` `invite` → `list_grants` to review who has access.
+  Include `resource_url` in your answer.
+- `app_name` is required: a short public name, with no secrets or recipient details
+- Local CLI publishing: new resources are published private; a target that was already public stays public
+  (see the `kept_public` warning).
+- Related: [qURL CLI](https://github.com/layervai/qurl-integrations/tree/main/apps/cli) ·
+  [Python SDK](https://github.com/layervai/qurl-python) ·
+  [TypeScript SDK](https://github.com/layervai/qurl-typescript) ·
+  [LayerV MCP guide](https://layerv.ai/mcp/)
 
 > **⚠️ Renamed from `@layerv/qurl-mcp` in v0.4.0.** The old package is deprecated and will not receive further updates. If you're using `@layerv/qurl-mcp@0.3.x`, swap the scope in your MCP client config — same binary, same API key, no other changes.
 
@@ -200,7 +237,7 @@ ask for access.
 
 | Tool                   | What it does                                                                 | CLI command                                              |
 | ---------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `publish_crid`         | Publish a local app or URL privately and return its CRID                     | `qurl publish <url> [--allow-requests] [--access <mode>]` |
+| `publish_crid`         | Publish a local app or URL privately and return its CRID                     | `qurl publish <url> --name <app_name> [--allow-requests] [--access <mode>]` |
 | `share_by_crid`        | Make a short-lived access link for a CRID this machine published             | `qurl share <CRID> [--ttl] [--session-duration]`        |
 | `list_crids`           | List this machine's published resources (read-only)                          | `qurl list --status active`                              |
 | `manage_crid_requests` | List, approve by code, or deny access requests; list or remove approved people; turn requests on or off | `qurl requests`, `qurl approve`, `qurl deny`, `qurl grants` |
@@ -253,13 +290,15 @@ and the [LayerV MCP guide](https://layerv.ai/mcp/).
 
 Node.js 22.12 or later is required by the shared qURL SDK.
 
-`publish_crid` creates a private URL resource with keys, invite_only,
+`publish_crid` requires `app_name`, the public title recipients see, in both
+account and local modes. Account mode sends it as the resource's `name` at creation.
+It creates a private URL resource with keys, invite_only,
 email_capture, review, or contract access. `manage_crid_access` changes the
 policy with its current version, sends invitations, lists grants, approves
 or denies requests, and removes access. The tools return resource-scoped
 receipts and omit invitation secrets and bearer links. Local apps use the
-qURL CLI on the publisher machine. In local mode, `app_name` is required and sets and confirms
-the public preview name through `qurl preview set` (requires a CLI with that command).
+qURL CLI 4.0.1 or later on the publisher machine. In local mode, `app_name` names the
+resource at publish time. The tool confirms the name through `qurl preview set`.
 If naming fails, the tool returns an error with the published CRID and recovery
 instructions. It does not delete or republish the resource. Callers must now
 provide `app_name`; use the user's app name or a short neutral name without
@@ -293,7 +332,7 @@ is no longer supported.
 
 | Tool                      | Description                                         |
 | ------------------------- | --------------------------------------------------- |
-| `create_qurl`             | Create a new qURL                                   |
+| `create_qurl`             | Create a new qURL (requires a public `name`)        |
 | `resolve_qurl`            | Resolve an access token into a protected target URL |
 | `list_qurls`              | List qURL resources                                 |
 | `get_qurl`                | Fetch details for a single qURL                     |
@@ -314,6 +353,14 @@ which are edited in qURL Desktop or the qURL CLI. Pass a rule's `id` as
 `rule_id` to `create_qurl` for a public rule, which applies its link limits, or
 to `publish_crid` for a private rule, which publishes its policy. Using a rule
 also needs `qurl:read`. Paid rules are not supported here.
+
+`create_qurl` and each `batch_create_qurls` item require `name`: the public
+title recipients see on qurl.link and in link previews, which also names the
+passkey they save. The agent writes a short, specific title for what is shared
+(at most 100 characters, one line; no internal hostnames, IPs, or secrets).
+It is not the per-link `label`. When the target URL reuses an existing resource,
+that resource keeps its stored name. `share_by_crid` and `mint_link` only mint
+links for existing resources and take no name.
 
 `share_by_crid` recognizes a standalone `$<CRID>` value as an explicit request
 to mint a temporary link for that CRID. The `$` is a user-facing marker and is
@@ -422,6 +469,8 @@ boundary.
 ```bash
 npm install
 ```
+
+For a reproducible source installation, run `npm ci` to use the dependency versions in `package-lock.json`.
 
 For a local stdio-only source install, use `npm install --omit=optional`; this
 omits the AWS SDK. HTTP deployments using the DynamoDB credential quota must use

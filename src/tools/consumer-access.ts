@@ -10,6 +10,7 @@ import {
 } from "./access-rules.js";
 import {
   errorResult,
+  publicName,
   resourceOnlyIdSchema,
   toStructuredContent,
   withMissingApiKeyHandler,
@@ -70,6 +71,7 @@ const grant = z.object({
 const publishInput = z
   .object({
     target_url: z.string().url(),
+    app_name: publicName(100),
     policy: validPolicy.optional().describe("Private policy. Omit when rule_id is set."),
     rule_id: ruleIdSchema.optional(),
   })
@@ -95,7 +97,7 @@ export function publishCridTool(
     name: "publish_crid",
     title: "Publish a private CRID",
     description:
-      "Publish a URL with private access. Choose keys for approved credentials, invite_only for publisher email invitations with no access requests, email_capture for verified email capture with consent, review for verified email requests, or contract for a publisher backend entitlement receipt. This tool does not verify payment. Use version 1 for creation. Or set rule_id to a private rule from list_access_rules instead of policy; paid rules are not supported here. Repeating this call creates another resource; after an uncertain result use get_qurl or list_qurls before retrying. For local apps use the qURL CLI. Public sharing uses create_qurl.",
+      "Publish a URL with private access. Supply app_name, a short public title without secrets or origin details. Reuse keeps the stored name. Choose keys for approved credentials, invite_only for publisher email invitations with no access requests, email_capture for verified email capture with consent, review for verified email requests, or contract for a publisher backend entitlement receipt. This tool does not verify payment. Use version 1 for creation. Or set rule_id to a private rule from list_access_rules instead of policy; paid rules are not supported here. Repeating this call creates another resource; after an uncertain result use get_qurl or list_qurls before retrying. For local apps use the qURL CLI. Public sharing uses create_qurl.",
     inputSchema: publishInput,
     outputSchema: resource,
     annotations: {
@@ -120,7 +122,10 @@ export function publishCridTool(
         if (isToolResult(applied)) return applied;
         consumerAccess = applied;
       }
-      const handle = await client.protectUrl(target_url, { consumerAccess });
+      const handle = await client.protectUrl(target_url, {
+        name: parsed.data.app_name,
+        consumerAccess,
+      });
       const data = receipt(resource, handle.details, handle.crid);
       return {
         content: [{ type: "text" as const, text: JSON.stringify(data) }],
