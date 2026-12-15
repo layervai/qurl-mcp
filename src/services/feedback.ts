@@ -141,16 +141,18 @@ export function feedbackSlackMessage(
   const prefix = Object.keys(APP_SOURCES).find((p) => redactedMessage.startsWith(p));
   const app = prefix ? APP_SOURCES[prefix] : undefined;
   const source = app?.source ?? "AI agent (MCP)";
-  const body = prefix ? redactedMessage.slice(prefix.length) : redactedMessage;
+  const body = (prefix && redactedMessage.slice(prefix.length).trim()) || redactedMessage;
   const label = CATEGORY_LABELS[category];
-  const ref = `Ref ${feedbackId.slice(0, 8)}`;
+  const ref = `Ref ${feedbackId}`;
   // Slack parses <, >, & in top-level text even when blocks are present.
-  const preview = (body.length > 80 ? `${body.slice(0, 79)}…` : body)
+  const preview = (
+    Array.from(body).length > 80 ? `${Array.from(body).slice(0, 79).join("")}…` : body
+  )
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
   return {
-    text: `${label.replace(/^:[a-z_]+: /, "")} from ${source}: ${preview}`,
+    text: `${label.replace(/^:[a-z_]+: /, "")} from ${source} (unverified): ${preview}`,
     blocks: [
       {
         type: "section",
@@ -166,7 +168,7 @@ export function feedbackSlackMessage(
           {
             type: "mrkdwn",
             text: app
-              ? `Sent from the app · ${ref}`
+              ? `Unverified source · check before acting · ${ref}`
               : // tool_name is schema-limited to [a-z0-9_]; the code span keeps "_" from italicizing.
                 `Written by an AI agent, not a person · check before acting · Tool: ${toolName ? `\`${toolName}\`` : "none"} · ${ref}`,
           },
