@@ -1,3 +1,4 @@
+import { managedFetch } from "./managed-fetch.js";
 /**
  * qURL API client for the MCP server.
  *
@@ -520,6 +521,7 @@ export class QURLClient implements IQURLClient {
     }
     if (!this._sdk) {
       this._sdk = new SDKQURLClient({
+        fetch: managedFetch,
         apiKey: this.apiKey,
         baseUrl: this.baseURL,
         userAgent: MCP_CLIENT_PRODUCT,
@@ -709,7 +711,7 @@ export class QURLClient implements IQURLClient {
     // The published SDK has no share method or public request API. Do not
     // retry this mint here: a lost response may already have created a link.
     try {
-      const response = await fetch(
+      const response = await managedFetch(
         `${this.baseURL}/v1/resources/${encodeURIComponent(crid)}/share`,
         {
           method: "POST",
