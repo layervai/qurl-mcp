@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.12.1...qurl-mcp-v0.12.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* require hybrid TLS for managed API and upload requests ([#426](https://github.com/layervai/qurl-mcp/issues/426)) ([4195432](https://github.com/layervai/qurl-mcp/commit/41954329ab9a3f84d62c4463c5fb090b3b02b875))
+
 ## [0.12.1](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.12.0...qurl-mcp-v0.12.1) (2026-12-15)
 
 
