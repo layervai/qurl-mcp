@@ -1,3 +1,4 @@
+import { managedFetch } from "../managed-fetch.js";
 import { MCP_CLIENT_PRODUCT } from "../client-product.js";
 import { Buffer } from "node:buffer";
 import { basename, extname } from "node:path";
@@ -779,7 +780,7 @@ async function fetchConnector(
   init: NonNullable<Parameters<typeof fetch>[1]>,
 ): Promise<Response> {
   try {
-    return await fetch(uploadUrl, {
+    return await managedFetch(uploadUrl, {
       ...init,
       redirect: "error",
       signal: globalThis.AbortSignal.timeout(60_000),

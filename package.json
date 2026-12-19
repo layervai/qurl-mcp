@@ -46,6 +46,7 @@
     "jose": "6.2.17",
     "nodemailer": "10.4.0",
     "pdfkit": "^0.20.2",
+    "undici": "7.30.5",
     "zod": "^4.4.3"
   },
   "optionalDependencies": {
