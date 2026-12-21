@@ -1,7 +1,7 @@
 {
   "name": "@layervai/qurl-mcp",
   "version": "0.12.2",
-  "description": "Share local apps with approved people and agents. qURL uses OpenNHP for cryptographic invisibility: identity first, then connection. Unauthorized AI scans cannot reach the app through qURL. No public inbound app ports; no account or domain setup needed.",
+  "description": "Share local apps with approved people and agents through qURL private access links, built on OpenNHP. Unauthorized AI scans cannot reach the app through qURL. No public inbound app ports; no account or domain setup needed.",
   "mcpName": "io.github.layervai/qurl-mcp",
   "type": "module",
   "bin": {
