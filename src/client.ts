@@ -1,3 +1,5 @@
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
+import { hasIssuerPins, verifyManagedIssuance } from "@layervai/qurl";
 import { managedFetch } from "./managed-fetch.js";
 /**
  * qURL API client for the MCP server.
@@ -522,6 +524,7 @@ export class QURLClient implements IQURLClient {
     if (!this._sdk) {
       this._sdk = new SDKQURLClient({
         fetch: managedFetch,
+        verifyMLDSA65: ml_dsa65.verify,
         apiKey: this.apiKey,
         baseUrl: this.baseURL,
         userAgent: MCP_CLIENT_PRODUCT,
@@ -721,7 +724,10 @@ export class QURLClient implements IQURLClient {
             Accept: "application/json",
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(ttlSeconds === undefined ? {} : { ttl_seconds: ttlSeconds }),
+          body: JSON.stringify({
+            ttl_seconds: ttlSeconds,
+            ...(hasIssuerPins(this.baseURL) ? { include_issuer_proof: true } : {}),
+          }),
           signal: globalThis.AbortSignal.timeout(30_000),
         },
       );
@@ -776,6 +782,18 @@ export class QURLClient implements IQURLClient {
         );
       }
 
+      if (hasIssuerPins(this.baseURL)) {
+        try {
+          await verifyManagedIssuance(this.baseURL, data, ml_dsa65.verify, crid);
+        } catch {
+          throw new QURLAPIError(
+            0,
+            "unexpected_response",
+            "Issuer verification failed. Check issuance before retrying.",
+          );
+        }
+        delete data.issuer_proof_v1;
+      }
       markRequestCredentialValidated();
       return { data: data as unknown as ShareCRIDOutput };
     } catch (err) {

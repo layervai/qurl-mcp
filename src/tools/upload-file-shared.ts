@@ -1,3 +1,5 @@
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
+import { hasIssuerPins, verifyManagedIssuance } from "@layervai/qurl";
 import { managedFetch } from "../managed-fetch.js";
 import { MCP_CLIENT_PRODUCT } from "../client-product.js";
 import { Buffer } from "node:buffer";
@@ -354,7 +356,10 @@ async function readConnectorJson(
  * Process connector response and extract resource_id.
  * Throws QURLAPIError on failure or missing resource_id.
  */
-async function processConnectorResponse(response: Response): Promise<ConnectorUploadResponse> {
+async function processConnectorResponse(
+  response: Response,
+  endpoint: string,
+): Promise<ConnectorUploadResponse> {
   const { parsed, requestId } = await readConnectorJson(
     response,
     "Connector upload succeeded with a non-JSON response.",
@@ -386,6 +391,17 @@ async function processConnectorResponse(response: Response): Promise<ConnectorUp
     );
   }
 
+  if (hasIssuerPins(endpoint)) {
+    try {
+      await verifyManagedIssuance(endpoint, parsed, ml_dsa65.verify, resourceId);
+    } catch {
+      throw new QURLAPIError(
+        0,
+        "unexpected_response",
+        "File proof failed. Check upload before retrying.",
+      );
+    }
+  }
   return { resource_id: resourceId };
 }
 
@@ -658,6 +674,15 @@ export async function mintUploadedFileLink(
       const reason = detail ? `: ${sanitizeConnectorDetail(detail)}` : "";
       throw unexpected(`Connector mint reported failure${reason}.`);
     }
+    if (hasIssuerPins(mintUrl)) {
+      for (const entry of liveEntries) {
+        try {
+          await verifyManagedIssuance(mintUrl, entry, ml_dsa65.verify);
+        } catch {
+          throw unexpected("Connector issuer verification failed.");
+        }
+      }
+    }
     const result = mintedLinkFrom(parsed, connectorConfig.uploadUrl, connectorConfig.linkHosts);
     if ("problem" in result) {
       if (result.code) throw new QURLAPIError(0, result.code, result.problem);
@@ -780,7 +805,9 @@ async function fetchConnector(
   init: NonNullable<Parameters<typeof fetch>[1]>,
 ): Promise<Response> {
   try {
-    return await managedFetch(uploadUrl, {
+    const url = new URL(uploadUrl);
+    if (hasIssuerPins(uploadUrl)) url.searchParams.set("include_issuer_proof", "true");
+    return await managedFetch(url.toString(), {
       ...init,
       redirect: "error",
       signal: globalThis.AbortSignal.timeout(60_000),
@@ -831,7 +858,7 @@ export async function uploadToConnector(
   // fetchConnector's signal remains attached while this reads the response
   // body, so a connector that stalls after sending headers is still bounded.
   try {
-    return await processConnectorResponse(response);
+    return await processConnectorResponse(response, uploadUrl);
   } catch (error) {
     if (error instanceof QURLAPIError) throw error;
     throw connectorTransportError(error);

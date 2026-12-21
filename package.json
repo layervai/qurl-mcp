@@ -39,8 +39,9 @@
   },
   "dependencies": {
     "@layervai/nhp-js-agent": "0.1.2",
-    "@layervai/qurl": "4.4.0",
+    "@layervai/qurl": "4.5.0",
     "@modelcontextprotocol/sdk": "^1.24.0",
+    "@noble/post-quantum": "0.7.1",
     "express": "^5.2.1",
     "express-rate-limit": "^8.5.2",
     "jose": "6.2.17",
