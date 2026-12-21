@@ -111,6 +111,7 @@ describe("QURLClient adapter", () => {
         apiKey: "lv_live_key",
         baseUrl: "https://api.test.layerv.ai",
         userAgent: MCP_CLIENT_PRODUCT,
+        verifyMLDSA65: expect.any(Function),
         fetch: expect.any(Function),
       });
     });
@@ -131,12 +132,14 @@ describe("QURLClient adapter", () => {
         apiKey: "lv_live_caller_a",
         baseUrl: "https://api.test.layerv.ai",
         userAgent: MCP_CLIENT_PRODUCT,
+        verifyMLDSA65: expect.any(Function),
         fetch: expect.any(Function),
       });
       expect(SDKClientMock).toHaveBeenNthCalledWith(2, {
         apiKey: "lv_live_caller_b",
         baseUrl: "https://api.test.layerv.ai",
         userAgent: MCP_CLIENT_PRODUCT,
+        verifyMLDSA65: expect.any(Function),
         fetch: expect.any(Function),
       });
     });
