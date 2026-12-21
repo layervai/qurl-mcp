@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/layervai/qurl-go/hybridhttp"
 	"github.com/layervai/qurl-go/qurl"
 )
 
@@ -34,7 +35,9 @@ func NewQURLLinkResolver(config Config, httpClient *http.Client) (LinkResolver, 
 	if configuredHTTPClient.Timeout == 0 {
 		configuredHTTPClient.Timeout = 30 * time.Second
 	}
-	configuredHTTPClient.Transport = httpClient.Transport
+	if configuredHTTPClient.Transport == nil {
+		configuredHTTPClient.Transport = hybridhttp.Transport{}
+	}
 	client, err := qurl.NewClient(
 		qurl.BearerToken(config.APIKey),
 		qurl.WithBaseURL(config.APIBaseURL),
