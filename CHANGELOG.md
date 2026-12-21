@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.0](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.12.2...qurl-mcp-v0.13.0) (2026-12-21)
+
+
+### Features
+
+* **connector:** verify managed CRID shares before opening a portal ([#429](https://github.com/layervai/qurl-mcp/issues/429)) ([58430ab](https://github.com/layervai/qurl-mcp/commit/58430ab2ec837d6a01a50b29b5c65169a356eb3d))
+* verify managed link and upload proofs before returning MCP tool results ([#431](https://github.com/layervai/qurl-mcp/issues/431)) ([20a17d9](https://github.com/layervai/qurl-mcp/commit/20a17d99a2eec9e7dbb0e1cc53b77cc86aea3eeb))
+
 ## [0.12.2](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.12.1...qurl-mcp-v0.12.2) (2026-12-19)
 
 
