@@ -12,7 +12,7 @@ time, 24 hours of absolute lifetime, or a connector restart.
 
 ## Prerequisites
 
-- Go 1.26 or later.
+- Go 1.27.5 or later.
 - A qURL credential permitted to call the resource `share` API.
 - The CRID of the protected MCP resource.
 - A qURL SDK deployment/trust configuration for sandbox or private deployments.
@@ -40,6 +40,11 @@ source control and restrict its filesystem permissions:
 The same configuration is available in
 [`qurl-connector.example.json`](qurl-connector.example.json). It targets the
 sandbox API, and the included sandbox deployment uses `qurl.link.layerv.xyz`.
+On the managed API, the gateway checks the issuer signature and the detached
+ML-DSA-65 proof against the requested CRID before it opens a shared link.
+A missing or invalid proof stops the request. Custom API hosts keep their
+existing behavior.
+
 For production, set `apiBaseUrl` to `https://api.layerv.ai`; for a private
 deployment, replace `deploymentPath` and allow its link host explicitly.
 
