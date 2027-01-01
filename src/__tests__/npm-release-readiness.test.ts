@@ -7,6 +7,16 @@ const version = "0.7.1";
 const ready = () => new Response(JSON.stringify({ name, version }));
 
 describe("npm release readiness", () => {
+  it.each([
+    ["other", version],
+    [name, "../other"],
+    [name, "1.0.0?query"],
+  ])("rejects unexpected release coordinates before sending a request", async (pkg, tag) => {
+    const request = vi.fn();
+    await expect(waitForNpmRelease(pkg, tag, { request })).rejects.toThrow("Unexpected npm");
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it("waits for transient 404 and verifies the exact public package", async () => {
     const request = vi
       .fn()

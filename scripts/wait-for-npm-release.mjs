@@ -10,9 +10,16 @@ export async function waitForNpmRelease(
     attempts = 12,
   } = {},
 ) {
-  const url = `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`;
+  if (
+    name !== "@layervai/qurl-mcp" ||
+    typeof version !== "string" ||
+    !/^\d+\.\d+\.\d+$/.test(version)
+  ) {
+    throw new Error("Unexpected npm package or release version");
+  }
+  const url = `https://registry.npmjs.org/%40layervai%2Fqurl-mcp/${version}`;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const response = await request(url, { signal: AbortSignal.timeout(10_000) });
+    const response = await request(url, { redirect: "error", signal: AbortSignal.timeout(10_000) });
     if (response.ok) {
       const metadata = await response.json();
       if (metadata.name !== name || metadata.version !== version) {
