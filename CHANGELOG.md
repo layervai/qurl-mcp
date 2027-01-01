@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.13.0...qurl-mcp-v0.13.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** patch Vite, Hono and minimatch and restrict npm checks ([#434](https://github.com/layervai/qurl-mcp/issues/434)) ([b6a8db9](https://github.com/layervai/qurl-mcp/commit/b6a8db9b1069b6d68a8f6dc12b3a39ff6023c76a))
+
 ## [0.13.0](https://github.com/layervai/qurl-mcp/compare/qurl-mcp-v0.12.2...qurl-mcp-v0.13.0) (2026-12-21)
 
 
